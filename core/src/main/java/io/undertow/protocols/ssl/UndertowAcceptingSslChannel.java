@@ -20,6 +20,7 @@ package io.undertow.protocols.ssl;
 
 import io.undertow.UndertowLogger;
 import io.undertow.UndertowOptions;
+import io.undertow.conduits.LazyReadSuspendConduit;
 import io.undertow.connector.ByteBufferPool;
 import org.xnio.ChannelListener;
 import org.xnio.ChannelListeners;
@@ -78,6 +79,7 @@ class UndertowAcceptingSslChannel implements AcceptingChannel<SslConnection> {
     protected final boolean startTls;
     protected final ByteBufferPool applicationBufferPool;
     private final boolean useCipherSuitesOrder;
+    private final boolean lazyReadSuspend;
 
     UndertowAcceptingSslChannel(final UndertowXnioSsl ssl, final AcceptingChannel<? extends StreamConnection> tcpServer, final OptionMap optionMap, final ByteBufferPool applicationBufferPool, final boolean startTls) {
         this.tcpServer = tcpServer;
@@ -96,6 +98,7 @@ class UndertowAcceptingSslChannel implements AcceptingChannel<SslConnection> {
         //noinspection ThisEscapedInObjectConstruction
         acceptSetter = ChannelListeners.<AcceptingChannel<SslConnection>>getDelegatingSetter(tcpServer.getAcceptSetter(), this);
         useCipherSuitesOrder = optionMap.get(UndertowOptions.SSL_USER_CIPHER_SUITES_ORDER, UndertowOptions.DEFAULT_SSL_USER_CIPHER_SUITES_ORDER);
+        lazyReadSuspend = optionMap.get(UndertowOptions.LAZY_READ_SUSPEND, UndertowOptions.DEFAULT_LAZY_READ_SUSPEND);
     }
 
     private static final Set<Option<?>> SUPPORTED_OPTIONS = Option.setBuilder()
@@ -198,6 +201,9 @@ class UndertowAcceptingSslChannel implements AcceptingChannel<SslConnection> {
                     }
                     engine.setEnabledProtocols(finalList.toArray(new String[finalList.size()]));
                 }
+            }
+            if (lazyReadSuspend) {
+                LazyReadSuspendConduit.install(tcpConnection);
             }
             return accept(tcpConnection, engine);
         } catch (IOException | RuntimeException e) {
