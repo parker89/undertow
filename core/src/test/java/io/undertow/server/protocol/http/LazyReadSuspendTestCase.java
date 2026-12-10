@@ -55,28 +55,28 @@ import org.xnio.conduits.AbstractSourceConduit;
 import org.xnio.ssl.SslConnection;
 
 /**
- * Exercises the HTTP/1.1 server with {@link UndertowOptions#LAZY_READ_SUSPEND} at its default (enabled) and disabled,
+ * Exercises the HTTP/1.1 server with {@link UndertowOptions#LAZY_READ_SUSPEND} enabled and at its default (disabled),
  * over plain text and TLS, focusing on the cases where data arrives while reads are suspended: pipelined requests,
  * request bodies that arrive slowly while a worker blocks reading them, and clients that close mid request.
  */
 @RunWith(Parameterized.class)
 public class LazyReadSuspendTestCase {
 
-    @Parameterized.Parameters(name = "tls={0},disabled={1}")
+    @Parameterized.Parameters(name = "tls={0},enabled={1}")
     public static Collection<Object[]> parameters() {
-        return Arrays.asList(new Object[][] {{false, false}, {true, false}, {false, true}, {true, true}});
+        return Arrays.asList(new Object[][] {{false, true}, {true, true}, {false, false}, {true, false}});
     }
 
     private final boolean tls;
-    private final boolean disabled;
+    private final boolean enabled;
     private Undertow server;
     private int port;
     private SSLContext clientContext;
     private volatile Boolean installed;
 
-    public LazyReadSuspendTestCase(boolean tls, boolean disabled) {
+    public LazyReadSuspendTestCase(boolean tls, boolean enabled) {
         this.tls = tls;
-        this.disabled = disabled;
+        this.enabled = enabled;
     }
 
     @Before
@@ -95,8 +95,8 @@ public class LazyReadSuspendTestCase {
                 .setIoThreads(2)
                 .setWorkerThreads(8)
                 .setHandler(exchange -> exchange.dispatch(blocking));
-        if (disabled) {
-            builder.setServerOption(UndertowOptions.LAZY_READ_SUSPEND, false);
+        if (enabled) {
+            builder.setServerOption(UndertowOptions.LAZY_READ_SUSPEND, true);
         }
         if (tls) {
             builder.addHttpsListener(0, "localhost", DefaultServer.getServerSslContext());
@@ -124,7 +124,7 @@ public class LazyReadSuspendTestCase {
                 Assert.assertEquals("received " + i, readResponse(in));
             }
         }
-        Assert.assertEquals("LazyReadSuspendConduit installed", !disabled, installed);
+        Assert.assertEquals("LazyReadSuspendConduit installed", enabled, installed);
     }
 
     @Test
