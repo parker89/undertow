@@ -40,6 +40,7 @@ import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLParameters;
 
 import io.undertow.UndertowOptions;
+import io.undertow.conduits.LazyReadSuspendConduit;
 import io.undertow.connector.ByteBufferPool;
 import io.undertow.server.DefaultByteBufferPool;
 import org.xnio.ChannelListener;
@@ -238,6 +239,9 @@ public class UndertowXnioSsl extends XnioSsl {
     }
 
     public SslConnection wrapExistingConnection(StreamConnection connection, OptionMap optionMap, boolean clientMode) {
+        if (!clientMode && optionMap.get(UndertowOptions.LAZY_READ_SUSPEND, UndertowOptions.DEFAULT_LAZY_READ_SUSPEND)) {
+            LazyReadSuspendConduit.install(connection);
+        }
         return new UndertowSslConnection(connection, createSSLEngine(sslContext, optionMap, (InetSocketAddress) connection.getPeerAddress(), clientMode), bufferPool, delegatedTaskExecutor);
     }
 

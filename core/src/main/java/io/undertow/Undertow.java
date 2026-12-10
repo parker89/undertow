@@ -230,13 +230,22 @@ public final class Undertow {
                                     sslEngineDelegatedTaskExecutor);
                         }
 
+                        // LAZY_READ_SUSPEND is a server option, but for TLS it is applied when the connection is accepted
+                        OptionMap sslAcceptOptions = socketOptionsWithOverrides;
+                        if (serverOptions.contains(UndertowOptions.LAZY_READ_SUSPEND)) {
+                            sslAcceptOptions = OptionMap.builder()
+                                    .addAll(socketOptionsWithOverrides)
+                                    .set(UndertowOptions.LAZY_READ_SUSPEND, serverOptions.get(UndertowOptions.LAZY_READ_SUSPEND, UndertowOptions.DEFAULT_LAZY_READ_SUSPEND))
+                                    .getMap();
+                        }
+
                         AcceptingChannel<? extends StreamConnection> sslServer;
                         if (listener.useProxyProtocol) {
-                            ChannelListener<AcceptingChannel<StreamConnection>> acceptListener = ChannelListeners.openListenerAdapter(new ProxyProtocolOpenListener(openListener, xnioSsl, buffers, socketOptionsWithOverrides));
+                            ChannelListener<AcceptingChannel<StreamConnection>> acceptListener = ChannelListeners.openListenerAdapter(new ProxyProtocolOpenListener(openListener, xnioSsl, buffers, sslAcceptOptions));
                             sslServer = worker.createStreamConnectionServer(new InetSocketAddress(Inet4Address.getByName(listener.host), listener.port), (ChannelListener) acceptListener, socketOptionsWithOverrides);
                         } else {
                             ChannelListener<AcceptingChannel<StreamConnection>> acceptListener = ChannelListeners.openListenerAdapter(openListener);
-                            sslServer = xnioSsl.createSslConnectionServer(worker, new InetSocketAddress(Inet4Address.getByName(listener.host), listener.port), (ChannelListener) acceptListener, socketOptionsWithOverrides);
+                            sslServer = xnioSsl.createSslConnectionServer(worker, new InetSocketAddress(Inet4Address.getByName(listener.host), listener.port), (ChannelListener) acceptListener, sslAcceptOptions);
                         }
 
                         sslServer.resumeAccepts();

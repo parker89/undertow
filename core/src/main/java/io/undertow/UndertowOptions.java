@@ -446,6 +446,29 @@ public class UndertowOptions {
     public static final Option<Boolean> SSL_USER_CIPHER_SUITES_ORDER = Option.simple(UndertowOptions.class, "SSL_USER_CIPHER_SUITES_ORDER", Boolean.class);
 
     /**
+     * Default value of {@link #LAZY_READ_SUSPEND} option.
+     */
+    public static final boolean DEFAULT_LAZY_READ_SUSPEND = false;
+
+    /**
+     * If server connections should suspend socket reads lazily. When enabled, suspending reads (which the HTTP/1.1
+     * server does for every request) leaves the socket registered with the selector, and it is only deregistered if
+     * data actually arrives while reads are suspended. This avoids two selector registration changes and a selector
+     * wakeup per request for clients that do not pipeline requests.
+     * <p>
+     * For plain text connections this is read from the options passed to the
+     * {@link io.undertow.server.protocol.http.HttpOpenListener}. For TLS connections it is read from the options
+     * passed to {@link io.undertow.protocols.ssl.UndertowXnioSsl#createSslConnectionServer}, because it has to be
+     * applied below the TLS conduit. {@link io.undertow.Undertow} passes its server option to both, so to enable it
+     * there set the server option.
+     * <p>
+     * Defaults to {@link #DEFAULT_LAZY_READ_SUSPEND}.
+     *
+     * @see io.undertow.conduits.LazyReadSuspendConduit
+     */
+    public static final Option<Boolean> LAZY_READ_SUSPEND = Option.simple(UndertowOptions.class, "LAZY_READ_SUSPEND", Boolean.class);
+
+    /**
      * This option forces {@link io.undertow.protocols.ssl.UndertowXnioSsl} to use a specific
      * name as the {@link javax.net.ssl.SNIHostName} for a client connection. If the option is
      * not set, the URL hostname is used when available (for URLs that do not use the IP address).

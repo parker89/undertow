@@ -30,6 +30,7 @@ import org.xnio.OptionMap;
 import org.xnio.Options;
 import org.xnio.Pool;
 import org.xnio.StreamConnection;
+import org.xnio.ssl.SslConnection;
 
 import io.undertow.UndertowLogger;
 import io.undertow.UndertowMessages;
@@ -37,6 +38,7 @@ import io.undertow.UndertowOptions;
 import io.undertow.conduits.BytesReceivedStreamSourceConduit;
 import io.undertow.conduits.BytesSentStreamSinkConduit;
 import io.undertow.conduits.IdleTimeoutConduit;
+import io.undertow.conduits.LazyReadSuspendConduit;
 import io.undertow.conduits.ReadTimeoutStreamSourceConduit;
 import io.undertow.conduits.WriteTimeoutStreamSinkConduit;
 import io.undertow.connector.ByteBufferPool;
@@ -108,6 +110,10 @@ public final class HttpOpenListener implements ChannelListener<StreamConnection>
 
         //set read and write timeouts
         try {
+            if (undertowOptions.get(UndertowOptions.LAZY_READ_SUSPEND, UndertowOptions.DEFAULT_LAZY_READ_SUSPEND) && !(channel instanceof SslConnection)) {
+                // TLS connections get this when they are accepted, as it has to go below the TLS conduit
+                LazyReadSuspendConduit.install(channel);
+            }
             Integer readTimeout = channel.getOption(Options.READ_TIMEOUT);
             Integer idle = undertowOptions.get(UndertowOptions.IDLE_TIMEOUT);
             if (idle != null) {
